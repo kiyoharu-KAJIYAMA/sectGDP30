@@ -37,7 +37,8 @@ def distribute_gdp_by_pop(year, ctrname, natid_glb, pop_glb, gdp_df, ctridx_tabl
         return None
 
     tgt_df = gdp_df[gdp_df['Country Code'] == ctrname]
-    tgt_list = np.array(tgt_df.iloc[:, (year - 1960 + 4)])
+    # rows 0-3: total GDP, service, industry, agriculture (other series are not used here)
+    tgt_list = np.array(tgt_df.iloc[:4, (year - 1960 + 4)])
     if ".." in tgt_list:
         return None
 
