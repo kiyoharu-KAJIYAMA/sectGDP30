@@ -9,7 +9,7 @@ import os
 import numpy as np
 from config import (
     SERV_COUNTRY_DIR, SERV_GLOBAL_DIR, COUNTRY_LIST_PATH,
-    GLB_SHAPE, YEARS, ensure_dir
+    GLB_SHAPE, YEARS, ensure_dir, report_missing_countries
 )
 
 
@@ -19,6 +19,7 @@ def merge_country_maps(year, input_dir, ctr_list_path, output_path):
 
     merged = np.zeros(GLB_SHAPE, dtype=np.float32)
     overlap_count = np.zeros(GLB_SHAPE, dtype=np.uint16)
+    merged_countries = []
 
     for ctrID in ctr_list:
         fpath = os.path.join(input_dir, str(year), f"{ctrID}_servGDP_{year}.npz")
@@ -39,6 +40,7 @@ def merge_country_maps(year, input_dir, ctr_list_path, output_path):
 
         merged[iy, ix] += np.nan_to_num(values)
         overlap_count[iy, ix] += 1
+        merged_countries.append(ctrID)
 
         print(f"  [{ctrID}] sum = {np.nansum(values):.4f} M$")
 
@@ -47,6 +49,7 @@ def merge_country_maps(year, input_dir, ctr_list_path, output_path):
     print(f"  Total GDP: {np.sum(merged):.2f} M$")
     print(f"  Overlapping pixels: {np.sum(overlap_count > 1)}")
     print(f"  Max overlap count: {np.max(overlap_count)}")
+    report_missing_countries(year, 'serv', ctr_list, merged_countries)
 
     return merged
 
