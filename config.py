@@ -28,7 +28,7 @@ def ghspop_path(year):
 # National ID grid (30 arc-second, uint16, 21600x43200)
 NATID_PATH = os.path.join(DATA_DIR, "Natid_30s_glb_mod.bin")
 
-# World Bank GDP data (CSV with sectoral ratios)
+# World Bank GDP data (CSV with GDP in constant 2015 US$, NY.GDP.MKTP.KD, and sectoral ratios)
 GDP_CSV_PATH = os.path.join(DATA_DIR, "WorldBank_GDP", "GDP_1960_2021_sectoral.csv")
 
 # Country index table mapping GID_0 to Natid and bounding box
@@ -52,7 +52,7 @@ def cropland_path(year):
     else:
         return os.path.join(DATA_DIR, "cropland_glad", "Global_cropland_2019.s30")
 
-# Residential area (30 arc-second, float32, 21600x43200, values 0-10000 m2)
+# Residential area (30 arc-second, float32, 21600x43200, fraction of the cell, 0-1)
 # Source: GHSL R2022 built-up surface (Pesaresi and Politis, 2022)
 def residential_path(year):
     return os.path.join(DATA_DIR, "GHSL_R2023", f"RES_{year}_glb.s30")
@@ -109,9 +109,9 @@ SERV_KM_INNER = 25.0
 SERV_KM_OUTER = 50.0
 
 # Resolution for intermediate PB-method aggregation
-# Agriculture uses 5-minute resolution (block = 10 x 30sec pixels)
-AGRI_RESOLUTION = "5min"
-AGRI_BLOCK_SIZE = 10
+# Agriculture uses 60-minute resolution (block = 120 x 30sec pixels)
+AGRI_RESOLUTION = "60min"
+AGRI_BLOCK_SIZE = 120
 
 # Service uses 5-minute resolution (block = 10 x 30sec pixels)
 SERV_RESOLUTION = "5min"
@@ -131,3 +131,28 @@ def ensure_dir(path):
     """Create directory if it does not exist."""
     os.makedirs(path, exist_ok=True)
     return path
+
+
+def countries_with_sector_gdp(year, sector):
+    """Country codes that have total GDP and the sector share for the given year."""
+    import pandas as pd
+    series = {"agri": "NV.AGR.TOTL.ZS", "serv": "NV.SRV.TOTL.ZS", "indu": "NV.IND.TOTL.ZS"}[sector]
+    df = pd.read_csv(GDP_CSV_PATH)
+    df.columns = df.columns.str.strip()
+    col = f"{year} [YR{year}]"
+    ok = df[pd.to_numeric(df[col], errors="coerce").notna()]
+    total = set(ok[ok["Series Code"] == "NY.GDP.MKTP.KD"]["Country Code"])
+    share = set(ok[ok["Series Code"] == series]["Country Code"])
+    return total & share
+
+
+def report_missing_countries(year, sector, ctr_list, merged_countries):
+    """List countries that have national data but did not enter the merged map."""
+    expected = countries_with_sector_gdp(year, sector)
+    missing = [c for c in ctr_list if c in expected and c not in merged_countries]
+    if missing:
+        print(f"  [WARNING] {len(missing)} countries have national {sector} GDP for {year} "
+              f"but are NOT in the merged map: {' '.join(missing)}")
+    else:
+        print(f"  All {len(merged_countries)} countries with national {sector} GDP for {year} are in the merged map.")
+    return missing
