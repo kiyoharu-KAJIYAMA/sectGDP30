@@ -6,6 +6,12 @@ Scripts for generating the SectGDP30 dataset described in:
 > Global spatially-distributed sectoral GDP map for disaster risk analysis.
 > Earth System Science Data.
 
+## Units
+
+All GDP maps are in million constant 2015 US$ per grid cell: World Bank GDP in constant 2015 US$
+(`NY.GDP.MKTP.KD`) multiplied by the sector share of GDP (`NV.AGR.TOTL.ZS`, `NV.IND.TOTL.ZS`,
+`NV.SRV.TOTL.ZS`).
+
 ## Setup
 
 1. Update paths in `config.py` to point to your local data and output directories.
