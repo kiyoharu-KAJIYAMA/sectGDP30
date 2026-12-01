@@ -88,6 +88,7 @@ def redistribute_to_residential(gdp_coarse, res_glb, ctr_mask, block_size,
     - Full weight (1.0) within km_inner (25 km)
     - Linear decay from 1.0 to 0.0 between km_inner and km_outer (50 km)
     - Zero weight beyond km_outer
+    The distance weight is multiplied by the residential area of each target pixel.
     """
     gdp_30sec = np.zeros(GLB_SHAPE, dtype=np.float32)
     nlat, nlon = GLB_SHAPE
@@ -121,11 +122,12 @@ def redistribute_to_residential(gdp_coarse, res_glb, ctr_mask, block_size,
             if not np.any(is_valid):
                 continue
 
-            weights = np.ones_like(dist_km, dtype=np.float32)
+            weights = np.ones_like(dist_km)
             decay_zone = (dist_km > km_inner) & (dist_km <= km_outer)
             weights[decay_zone] = (km_outer - dist_km[decay_zone]) / (km_outer - km_inner)
             weights[dist_km > km_outer] = 0.0
-            weights *= is_valid
+            # distance decay x residential area of the target pixel
+            weights = weights * res_glb[yy, xx] * is_valid
 
             weight_sum = np.sum(weights)
             if weight_sum == 0:
