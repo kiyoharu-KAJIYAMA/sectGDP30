@@ -122,7 +122,7 @@ def redistribute_to_cropland(gdp_coarse, crop_mask, ctr_mask, block_size,
             if not np.any(is_valid):
                 continue
 
-            weights = np.ones_like(dist_km, dtype=np.float32)
+            weights = np.ones_like(dist_km)
             decay_zone = (dist_km > km_inner) & (dist_km <= km_outer)
             weights[decay_zone] = (km_outer - dist_km[decay_zone]) / (km_outer - km_inner)
             weights[dist_km > km_outer] = 0.0
